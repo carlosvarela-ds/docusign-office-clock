@@ -1,0 +1,900 @@
+/* ------------------------------------------------------------------
+   Design tokens. Every color in the UI comes from these variables.
+   Light is the default. Dark applies when the user chooses Dark, or
+   when they choose System and the OS is dark. Brand palette only:
+   Ink #130032, Violet #4C00FF, Lilac #CBC2FF, Deep violet #26065D,
+   Off-white #F7F1EE, Coral #FF5252 (live dot only).
+   ------------------------------------------------------------------ */
+
+/* DS Indigo, bundled with the extension. MV3 blocks remote fonts, so the
+   files live in ../fonts/. font-display: swap shows the fallback text
+   at once and switches when the font loads. Weights used: 400, 500, 600. */
+@font-face {
+  font-family: "DS Indigo";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/dsindigo-regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DS Indigo";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/dsindigo-medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DS Indigo";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/dsindigo-semibold.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light;
+  --bg: #F7F1EE;
+  --surface: #FFFFFF;
+  --text: #130032;
+  --text-muted: #5A4C70;
+  --accent: #4C00FF;
+  --accent-text: #4C00FF;
+  --on-accent: #FFFFFF;
+  --focus: #4C00FF;
+  --divider: #CBC2FF;
+  --soft: color-mix(in srgb, var(--divider) 45%, var(--surface));
+  --control-border: #5A4C70;
+  --scrim: rgba(19, 0, 50, 0.45);
+  --live: #FF5252;
+  --font: "DS Indigo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #130032;
+    --surface: #26065D;
+    --text: #F7F1EE;
+    --text-muted: #B8AAC3;
+    --accent: #CBC2FF;
+    --accent-text: #CBC2FF;
+    --on-accent: #130032;
+    --focus: #CBC2FF;
+    --divider: #4C00FF;
+    --soft: color-mix(in srgb, var(--divider) 45%, var(--surface));
+    --control-border: #B8AAC3;
+    --scrim: rgba(0, 0, 0, 0.6);
+    --live: #FF5252;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #130032;
+  --surface: #26065D;
+  --text: #F7F1EE;
+  --text-muted: #B8AAC3;
+  --accent: #CBC2FF;
+  --accent-text: #CBC2FF;
+  --on-accent: #130032;
+  --focus: #CBC2FF;
+  --divider: #4C00FF;
+  --soft: color-mix(in srgb, var(--divider) 45%, var(--surface));
+  --control-border: #B8AAC3;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --live: #FF5252;
+}
+
+/* ------------------------------------------------------------------
+   Base
+   ------------------------------------------------------------------ */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+html { background: var(--bg); }
+
+body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 14px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Hidden until the saved theme is applied (see theme-init.js). */
+html:not(.theme-ready) body { visibility: hidden; }
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 0 16px 20px;
+}
+
+/* ------------------------------------------------------------------
+   Top bar: logo on the left, outline Settings button on the right.
+   ------------------------------------------------------------------ */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 -16px;
+  padding: 14px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--divider);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.logo {
+  display: block;
+  height: 16px;
+  width: auto;
+  color: var(--text);
+  flex: none;
+}
+
+.product {
+  font: 500 13px/1 var(--font);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Outline icons: 24px grid, 1.6px stroke, rounded caps and joins. */
+.icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ------------------------------------------------------------------
+   Buttons and segmented controls: outline first, filled only when selected.
+   ------------------------------------------------------------------ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 14px;
+  border-radius: 7px;
+  border: 1px solid var(--control-border);
+  background: transparent;
+  color: var(--text);
+  font: 500 13px/1 var(--font);
+  cursor: pointer;
+}
+
+.btn:hover { border-color: var(--accent); color: var(--accent-text); }
+
+.btn-small {
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.btn[hidden] { display: none; }
+
+.btn-link {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font: 500 13px/1.2 var(--font);
+  color: var(--accent-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-radius: 7px;
+}
+
+.seg { position: relative; display: inline-block; }
+
+.seg input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.seg span {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 7px;
+  border: 1px solid var(--control-border);
+  background: transparent;
+  color: var(--text);
+  font: 500 13px/1 var(--font);
+  cursor: pointer;
+}
+
+.seg input:checked + span {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.seg input:focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------
+   Main content
+   ------------------------------------------------------------------ */
+#content {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-top: 16px;
+}
+
+.section { display: grid; gap: 12px; }
+
+.notice {
+  margin: 0;
+  font: 400 13px/1.4 var(--font);
+  color: var(--text-muted);
+}
+
+.notice:empty { display: none; }
+
+/* ------------------------------------------------------------------
+   Hero: your office and its live time. Light card in light theme.
+   Decorative sun or moon is an outline drawing, not a filled shape.
+   ------------------------------------------------------------------ */
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--divider);
+}
+
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hero-end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.period-icon { display: inline-flex; color: var(--accent); }
+
+.period-icon svg { display: none; width: 20px; height: 20px; }
+
+.hero[data-period="day"] .icon-sun,
+.hero[data-period="night"] .icon-moon { display: block; }
+
+.hero-city {
+  margin: 10px 0 0;
+  font: 600 18px/1.2 var(--font);
+  color: var(--text);
+}
+
+.hero-country {
+  margin: 0;
+  font: 400 13px/1.3 var(--font);
+  color: var(--text-muted);
+}
+
+.hero-time {
+  margin: 8px 0 0;
+  font: 600 32px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.hero-date {
+  margin: 4px 0 0;
+  font: 400 13px/1.3 var(--font);
+  color: var(--text-muted);
+}
+
+.hero .meta { margin-top: 14px; }
+
+.hero .distance {
+  margin: 0;
+  font: 400 13px/1.3 var(--font);
+  color: var(--text-muted);
+}
+
+.hero.empty p { margin: 0; }
+
+.hero.empty .muted { color: var(--text-muted); margin-top: 6px; }
+
+/* ------------------------------------------------------------------
+   Search with outline magnifier
+   ------------------------------------------------------------------ */
+.search {
+  position: relative;
+  display: block;
+}
+
+.search .icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  font: 400 14px/1.2 var(--font);
+  padding: 12px 14px 12px 42px;
+  border-radius: 12px;
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.search input::placeholder { color: var(--text-muted); opacity: 1; }
+
+/* ------------------------------------------------------------------
+   Office sections and cards
+   ------------------------------------------------------------------ */
+.region { display: grid; gap: 14px; }
+
+.region-title {
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--divider);
+  font: 600 11px/1.2 var(--font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+}
+
+/* Separation: each region starts with a clear gap, and an odd last card spans the row instead of leaving a hole. */
+.region + .region {
+  padding-top: 18px;
+}
+
+.grid > li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.card.skeleton {
+  min-height: 120px;
+  border-style: dashed;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.city {
+  margin: 0;
+  font: 600 14px/1.25 var(--font);
+  color: var(--text);
+}
+
+.country {
+  margin: 0;
+  font: 400 12px/1.3 var(--font);
+  color: var(--text-muted);
+}
+
+.time {
+  margin: 6px 0 0;
+  font: 600 18px/1.1 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.date,
+.distance {
+  margin: 0;
+  font: 400 12px/1.3 var(--font);
+  color: var(--text-muted);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 6px;
+}
+
+/* Badges and chips are outlined pills. */
+.badge {
+  display: inline-block;
+  font: 600 12px/1 var(--font);
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+
+.chip {
+  display: inline-block;
+  font: 500 12px/1 var(--font);
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--soft);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chip-warn {
+  color: var(--text-muted);
+  border-style: dashed;
+  border-color: var(--text-muted);
+}
+
+.rel {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--soft);
+  font: 600 12px/1 var(--font);
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Star: an outline icon. Saved state is the accent color, not a filled shape. */
+.star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.star:hover { color: var(--accent-text); }
+
+.star[aria-pressed="true"] { color: var(--accent-text); }
+
+.star .icon { width: 20px; height: 20px; }
+
+.star:focus-visible { outline-offset: 1px; }
+
+/* ------------------------------------------------------------------
+   Loading, empty and error states
+   ------------------------------------------------------------------ */
+.state {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.state p { margin: 0; }
+
+.footer {
+  margin-top: auto;
+  padding-top: 24px;
+  font: 400 12px/1.5 var(--font);
+  color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------------
+   Settings sidebar: slides in from the right over the panel.
+   ------------------------------------------------------------------ */
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: 3;
+}
+
+.settings {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  width: min(340px, 90vw);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 20px;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--text);
+  border-left: 1px solid var(--divider);
+}
+
+.settings[hidden],
+.scrim[hidden] { display: none; }
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-title {
+  margin: 0;
+  font: 600 18px/1.2 var(--font);
+  color: var(--text);
+}
+
+.setting {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.setting legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font: 600 11px/1.2 var(--font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.setting-text {
+  margin: 0;
+  font: 400 13px/1.5 var(--font);
+  color: var(--text);
+}
+
+.setting-text.muted { color: var(--text-muted); }
+
+.setting-text strong { font-weight: 500; }
+
+.setting .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------------
+   Motion. Only when the user has not asked for reduced motion.
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  .btn,
+  .seg span,
+  .star {
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .settings {
+    animation: slide-in 0.18s ease-out;
+  }
+}
+
+@keyframes slide-in {
+  from { transform: translateX(16px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+
+/* ------------------------------------------------------------------
+   Settings sheet (final). Sits over the panel from the right.
+   Header with close button, then one outlined card per setting.
+   ------------------------------------------------------------------ */
+.settings {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(360px, 100%);
+  max-width: 100vw;
+  padding: 0;
+  gap: 0;
+  overflow-y: auto;
+  background: var(--bg);
+  border-left: 1px solid var(--divider);
+}
+
+.settings-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--divider);
+}
+
+.settings-title {
+  margin: 0;
+  font: 600 18px/1.2 var(--font);
+  color: var(--text);
+}
+
+.settings-sub {
+  margin: 4px 0 0;
+  font: 400 13px/1.4 var(--font);
+  color: var(--text-muted);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid var(--control-border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.icon-btn:hover { border-color: var(--accent); color: var(--accent-text); }
+
+.settings-body {
+  display: grid;
+  gap: 14px;
+  padding: 16px 20px 24px;
+}
+
+.setting-card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+}
+
+.setting-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  font: 600 14px/1.2 var(--font);
+  color: var(--text);
+}
+
+.setting-title .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--accent-text);
+}
+
+.setting-text {
+  margin: 0;
+  font: 400 13px/1.4 var(--font);
+  color: var(--text);
+}
+
+.setting-text strong { font-weight: 500; }
+
+.setting-hint {
+  margin: 0;
+  font: 400 12px/1.5 var(--font);
+  color: var(--text-muted);
+}
+
+/* Segmented control: one track, equal segments, selected segment is filled. */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--divider);
+  background: var(--bg);
+}
+
+.seg { position: relative; display: block; min-width: 0; }
+
+.seg span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  color: var(--text);
+  font: 500 13px/1 var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.seg span .icon { width: 16px; height: 16px; }
+
+.seg span:hover { color: var(--accent-text); }
+
+.seg input:checked + span {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.seg input:focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.btn-block {
+  width: 100%;
+  justify-content: center;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.btn-primary:hover { color: var(--on-accent); }
+
+/* ------------------------------------------------------------------
+   Offices in Settings: custom list and add form.
+   ------------------------------------------------------------------ */
+.custom-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.custom-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--divider);
+  background: var(--bg);
+}
+
+.custom-item p { margin: 0; }
+
+.custom-name {
+  font: 600 14px/1.3 var(--font);
+  color: var(--text);
+}
+
+.custom-empty {
+  font: 400 13px/1.4 var(--font);
+  color: var(--text-muted);
+}
+
+.add-form {
+  display: grid;
+  gap: 10px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field > span {
+  font: 500 12px/1.2 var(--font);
+  color: var(--text-muted);
+}
+
+.field input,
+.field select {
+  width: 100%;
+  font: 400 14px/1.2 var(--font);
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.field input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
