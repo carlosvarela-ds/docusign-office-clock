@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "Docusign Office Clock",
-  "short_name": "Office Clock",
-  "version": "1.1.0",
+  "name": "Docusign Clock",
+  "short_name": "Clock",
+  "version": "1.0",
   "description": "See the live local time at every Docusign office and find the one nearest you.",
   "permissions": ["storage", "geolocation", "sidePanel"],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Open Docusign Office Clock",
+    "default_title": "Open Docusign Clock",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"

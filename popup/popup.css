@@ -7,27 +7,27 @@
    ------------------------------------------------------------------ */
 
 /* DS Indigo, bundled with the extension. MV3 blocks remote fonts, so the
-   files live in ../fonts/. font-display: swap shows the fallback text
-   at once and switches when the font loads. Weights used: 400, 500, 600. */
+   files live in ../fonts/. They are preloaded in popup.html, so font-display
+   block avoids a fallback-to-brand text swap. Weights used: 400, 500, 600. */
 @font-face {
   font-family: "DS Indigo";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: block;
   src: url("../fonts/dsindigo-regular.woff2") format("woff2");
 }
 @font-face {
   font-family: "DS Indigo";
   font-style: normal;
   font-weight: 500;
-  font-display: swap;
+  font-display: block;
   src: url("../fonts/dsindigo-medium.woff2") format("woff2");
 }
 @font-face {
   font-family: "DS Indigo";
   font-style: normal;
   font-weight: 600;
-  font-display: swap;
+  font-display: block;
   src: url("../fonts/dsindigo-semibold.woff2") format("woff2");
 }
 
@@ -284,9 +284,9 @@ html:not(.theme-ready) body { visibility: hidden; }
   overflow: hidden;
   isolation: isolate;
   display: grid;
-  gap: 4px;
-  padding: 16px 18px;
-  border-radius: 14px;
+  gap: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--divider);
@@ -298,6 +298,7 @@ html:not(.theme-ready) body { visibility: hidden; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 24px;
 }
 
 .hero-end {
@@ -308,26 +309,36 @@ html:not(.theme-ready) body { visibility: hidden; }
 
 .period-icon { display: inline-flex; color: var(--accent); }
 
-.period-icon svg { display: none; width: 20px; height: 20px; }
+.period-icon svg { display: none; width: 22px; height: 22px; }
 
 .hero[data-period="day"] .icon-sun,
 .hero[data-period="night"] .icon-moon { display: block; }
 
 .hero-city {
-  margin: 10px 0 0;
-  font: 600 18px/1.2 var(--font);
+  margin: 6px 0 0;
+  font: 600 16px/1.2 var(--font);
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
   color: var(--text);
 }
 
 .hero-country {
   margin: 0;
-  font: 400 13px/1.3 var(--font);
+  font: 400 12px/1.3 var(--font);
   color: var(--text-muted);
 }
 
+.hero-timerow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
 .hero-time {
-  margin: 8px 0 0;
-  font: 600 32px/1 var(--font);
+  margin: 0;
+  font: 600 30px/1 var(--font);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -335,12 +346,12 @@ html:not(.theme-ready) body { visibility: hidden; }
 }
 
 .hero-date {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   font: 400 13px/1.3 var(--font);
   color: var(--text-muted);
 }
 
-.hero .meta { margin-top: 14px; }
+.hero .meta { margin-top: 10px; }
 
 .hero .distance {
   margin: 0;
@@ -439,6 +450,10 @@ html:not(.theme-ready) body { visibility: hidden; }
   gap: 8px;
 }
 
+.card-head > div:first-child {
+  min-width: 0;
+}
+
 .card-actions {
   display: flex;
   align-items: center;
@@ -496,11 +511,10 @@ html:not(.theme-ready) body { visibility: hidden; }
 .chip {
   display: inline-block;
   font: 500 12px/1 var(--font);
-  padding: 5px 9px;
-  border-radius: 999px;
+  padding: 5px 0;
   border: 0;
-  background: var(--soft);
-  color: var(--text);
+  background: none;
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -515,7 +529,7 @@ html:not(.theme-ready) body { visibility: hidden; }
   display: inline-block;
   padding: 5px 9px;
   border-radius: 999px;
-  background: var(--soft);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
   font: 600 12px/1 var(--font);
   color: var(--accent-text);
   font-variant-numeric: tabular-nums;
@@ -527,8 +541,9 @@ html:not(.theme-ready) body { visibility: hidden; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
+  margin: -5px -4px 0 0;
   padding: 0;
   border: 0;
   border-radius: 7px;
@@ -571,32 +586,27 @@ html:not(.theme-ready) body { visibility: hidden; }
 /* ------------------------------------------------------------------
    Settings sidebar: slides in from the right over the panel.
    ------------------------------------------------------------------ */
-.scrim {
-  position: fixed;
-  inset: 0;
-  background: var(--scrim);
-  z-index: 3;
-}
-
+/* Native <dialog> docked to the right edge. Browser provides the backdrop. */
 .settings {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 4;
+  margin: 0;
+  inset: 0 0 0 auto;
   width: min(340px, 90vw);
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   gap: 24px;
   padding: 20px;
   overflow-y: auto;
+  border: 0;
   background: var(--bg);
   color: var(--text);
-  border-left: 1px solid var(--divider);
 }
 
-.settings[hidden],
-.scrim[hidden] { display: none; }
+.settings:not([open]) { display: none; }
+
+.settings::backdrop { background: var(--scrim); }
 
 .settings-head {
   display: flex;
@@ -655,14 +665,6 @@ html:not(.theme-ready) body { visibility: hidden; }
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
 
-  .settings {
-    animation: slide-in 0.18s ease-out;
-  }
-}
-
-@keyframes slide-in {
-  from { transform: translateX(16px); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
 }
 
 
@@ -680,7 +682,7 @@ html:not(.theme-ready) body { visibility: hidden; }
   gap: 0;
   overflow-y: auto;
   background: var(--bg);
-  border-left: 1px solid var(--divider);
+  border-left: 0;
 }
 
 .settings-head {
@@ -693,18 +695,17 @@ html:not(.theme-ready) body { visibility: hidden; }
   gap: 12px;
   padding: 20px 20px 16px;
   background: var(--bg);
-  border-bottom: 1px solid var(--divider);
 }
 
 .settings-title {
   margin: 0;
-  font: 600 18px/1.2 var(--font);
+  font: 600 16px/1.2 var(--font);
   color: var(--text);
 }
 
 .settings-sub {
   margin: 4px 0 0;
-  font: 400 13px/1.4 var(--font);
+  font: 400 12px/1.4 var(--font);
   color: var(--text-muted);
 }
 
@@ -717,13 +718,13 @@ html:not(.theme-ready) body { visibility: hidden; }
   height: 36px;
   padding: 0;
   border-radius: 7px;
-  border: 1px solid var(--control-border);
+  border: 0;
   background: transparent;
   color: var(--text);
   cursor: pointer;
 }
 
-.icon-btn:hover { border-color: var(--accent); color: var(--accent-text); }
+.icon-btn:hover { color: var(--accent-text); }
 
 .settings-body {
   display: grid;
@@ -738,7 +739,7 @@ html:not(.theme-ready) body { visibility: hidden; }
   margin: 0;
   padding: 16px;
   border-radius: 14px;
-  border: 1px solid var(--divider);
+  border: 0;
   background: var(--surface);
 }
 
@@ -748,7 +749,7 @@ html:not(.theme-ready) body { visibility: hidden; }
   align-items: center;
   gap: 8px;
   padding: 0;
-  font: 600 14px/1.2 var(--font);
+  font: 600 13px/1.2 var(--font);
   color: var(--text);
 }
 
@@ -760,7 +761,7 @@ html:not(.theme-ready) body { visibility: hidden; }
 
 .setting-text {
   margin: 0;
-  font: 400 13px/1.4 var(--font);
+  font: 400 12px/1.45 var(--font);
   color: var(--text);
 }
 
@@ -768,7 +769,7 @@ html:not(.theme-ready) body { visibility: hidden; }
 
 .setting-hint {
   margin: 0;
-  font: 400 12px/1.5 var(--font);
+  font: 400 11px/1.5 var(--font);
   color: var(--text-muted);
 }
 
@@ -780,7 +781,7 @@ html:not(.theme-ready) body { visibility: hidden; }
   gap: 4px;
   padding: 4px;
   border-radius: 12px;
-  border: 1px solid var(--divider);
+  border: 0;
   background: var(--bg);
 }
 
@@ -791,11 +792,12 @@ html:not(.theme-ready) body { visibility: hidden; }
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 34px;
   padding: 8px 10px;
+  border: 1px solid var(--control-border);
   border-radius: 9px;
   color: var(--text);
-  font: 500 13px/1 var(--font);
+  font: 500 12px/1 var(--font);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -806,6 +808,7 @@ html:not(.theme-ready) body { visibility: hidden; }
 
 .seg input:checked + span {
   background: var(--accent);
+  border-color: var(--accent);
   color: var(--on-accent);
 }
 
@@ -845,14 +848,14 @@ html:not(.theme-ready) body { visibility: hidden; }
   gap: 12px;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid var(--divider);
+  border: 0;
   background: var(--bg);
 }
 
 .custom-item p { margin: 0; }
 
 .custom-name {
-  font: 600 14px/1.3 var(--font);
+  font: 600 13px/1.3 var(--font);
   color: var(--text);
 }
 
@@ -879,17 +882,65 @@ html:not(.theme-ready) body { visibility: hidden; }
 .field input,
 .field select {
   width: 100%;
-  font: 400 14px/1.2 var(--font);
+  font: 400 13px/1.2 var(--font);
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid var(--control-border);
-  background: var(--surface);
+  border: 0;
+  background: var(--bg);
   color: var(--text);
 }
 
 .field input::placeholder {
   color: var(--text-muted);
   opacity: 1;
+}
+
+/* ------------------------------------------------------------------
+   Preloaded transitions. The settings dialog stays in the DOM, so it
+   animates open and closed with @starting-style and allow-discrete.
+   The panel fades in once the first render is ready (no empty flash).
+   ------------------------------------------------------------------ */
+#content {
+  transition: opacity 0.18s ease-out;
+}
+
+html:not(.content-ready) #content {
+  opacity: 0;
+}
+
+.settings {
+  opacity: 0;
+  transform: translateX(16px);
+  transition:
+    opacity 0.18s ease-out,
+    transform 0.18s ease-out,
+    display 0.18s allow-discrete,
+    overlay 0.18s allow-discrete;
+}
+
+.settings[open] {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .settings[open] {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+.settings::backdrop {
+  transition:
+    background-color 0.18s ease-out,
+    display 0.18s allow-discrete,
+    overlay 0.18s allow-discrete;
+}
+
+@starting-style {
+  .settings[open]::backdrop {
+    background-color: transparent;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

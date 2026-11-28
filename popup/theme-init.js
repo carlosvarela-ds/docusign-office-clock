@@ -1,8 +1,10 @@
 // Runs in <head> before the body renders. External file, so it is CSP-safe.
-// Applies the saved theme (light by default, or dark or system) as early as possible to avoid a flash.
+// Applies the theme before first paint, from a synchronous cache, so the panel
+// never flashes light and then dark. chrome.storage stays the source of truth.
 (function () {
   var root = document.documentElement;
   var systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+  var CACHE_KEY = 'oc-theme';
 
   function apply(choice) {
     var resolved = choice === 'dark' || choice === 'system'
@@ -11,31 +13,33 @@
     root.setAttribute('data-theme', resolved);
   }
 
-  // Light is the default. Stored choice replaces it once storage answers.
-  apply('light');
-
-  // Reveal the page once the saved theme is applied. The timeout is a fallback
-  // so the panel never stays hidden if storage is slow or unavailable.
-  var revealed = false;
-  function reveal() {
-    if (!revealed) {
-      revealed = true;
-      root.classList.add('theme-ready');
-    }
+  // Use the last saved choice from the synchronous cache. Light is the default.
+  var cached = null;
+  try {
+    cached = localStorage.getItem(CACHE_KEY);
+  } catch (err) {
+    // Storage blocked: fall back to Light.
   }
-  setTimeout(reveal, 300);
+  apply(cached === 'dark' || cached === 'system' ? cached : 'light');
 
+  // Reveal now. Do not wait for chrome.storage, which costs a round trip.
+  root.classList.add('theme-ready');
+
+  // Confirm the saved theme from chrome.storage and refresh the cache for next launch.
   (async function () {
-    var choice = 'light';
     try {
       if (window.chrome && chrome.storage && chrome.storage.local) {
         var stored = await chrome.storage.local.get('theme');
-        if (stored && stored.theme) choice = stored.theme;
+        var choice = stored && stored.theme ? stored.theme : 'light';
+        apply(choice);
+        try {
+          localStorage.setItem(CACHE_KEY, choice);
+        } catch (err) {
+          // Cache unavailable: next launch waits for storage as before.
+        }
       }
     } catch (err) {
-      // Storage can be unavailable in some contexts. Stay on Light.
+      // Storage unavailable. Keep the current theme.
     }
-    apply(choice);
-    reveal();
   })();
 })();

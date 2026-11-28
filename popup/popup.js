@@ -2,6 +2,9 @@
 // The service worker (background.js) holds no state. All timers and UI state live in this page.
 // chrome.storage.local holds only preferences, favorites and the location choice.
 
+// Static import: the office list is bundled with the page, so it is ready in the first task.
+import * as officeData from '../data/offices.js';
+
 const KM_PER_MI = 1.609344;
 // Dates and numbers follow the browser's language. The 12h/24h setting is applied separately.
 const LOCALE = navigator.language || 'en-US';
@@ -270,6 +273,11 @@ async function setTheme(choice) {
   state.theme = choice;
   applyTheme(choice);
   syncControls();
+  try {
+    localStorage.setItem('oc-theme', choice); // Read by theme-init.js before first paint next launch.
+  } catch (err) {
+    // Cache unavailable: theme-init waits for storage instead.
+  }
   await writeStore({ theme: choice });
 }
 
@@ -374,13 +382,12 @@ function renderHero() {
   };
   const article = h('article', { class: 'hero', 'aria-labelledby': 'hero-city' },
     h('div', { class: 'hero-top' },
-      h('span', { class: 'badge' }, isNearest ? 'Nearest to you' : 'You are here'),
-      h('div', { class: 'hero-end' },
-        h('span', { class: 'period-icon', 'aria-hidden': 'true' }, sunIcon('icon-sun'), moonIcon('icon-moon')),
-        starButton(current))),
+      h('div', { class: 'hero-end' }, starButton(current))),
     h('h2', { class: 'hero-city', id: 'hero-city' }, displayName(current)),
     h('p', { class: 'hero-country' }, placeLine(current)),
-    refs.time,
+    h('div', { class: 'hero-timerow' },
+      refs.time,
+      h('span', { class: 'period-icon', 'aria-hidden': 'true' }, sunIcon('icon-sun'), moonIcon('icon-moon'))),
     refs.date,
     isNearest ? h('p', { class: 'distance' }, `${formatKm(state.nearestKm)} away`) : null,
     h('div', { class: 'meta' }, refs.utc, refs.rel));
@@ -437,7 +444,10 @@ function renderGrid() {
 
   if (state.status === 'error') {
     const retry = h('button', { type: 'button', class: 'btn' }, 'Try again');
-    retry.addEventListener('click', () => loadOffices());
+    retry.addEventListener('click', () => {
+      loadOffices();
+      renderAll();
+    });
     root.append(h('div', { class: 'state', role: 'alert' },
       h('p', {}, 'We couldn’t load the office list. Check the extension files and try again.'),
       retry));
@@ -590,37 +600,21 @@ function renderAll() {
 
 /* ---------- Settings sidebar ---------- */
 
+// Native <dialog>: showModal() gives the focus trap, inert page, Escape, backdrop
+// click (closedby="any") and focus return to the Settings button for free.
 function openSettings() {
   state.settingsOpen = true;
-  $('settings').hidden = false;
-  $('scrim').hidden = false;
-  document.querySelector('.panel').toggleAttribute('inert', true);
   $('settings-btn').setAttribute('aria-expanded', 'true');
-  $('settings-close').focus();
+  $('settings').showModal();
 }
 
 function closeSettings() {
-  state.settingsOpen = false;
-  $('settings').hidden = true;
-  $('scrim').hidden = true;
-  document.querySelector('.panel').toggleAttribute('inert', false);
-  $('settings-btn').setAttribute('aria-expanded', 'false');
-  $('settings-btn').focus();
+  $('settings').close();
 }
 
-function trapFocus(event) {
-  if (event.key !== 'Tab') return;
-  const items = [...$('settings').querySelectorAll('button, input')].filter((el) => !el.disabled && !el.hidden);
-  if (!items.length) return;
-  const first = items[0];
-  const last = items[items.length - 1];
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault();
-    first.focus();
-  }
+function onSettingsClosed() {
+  state.settingsOpen = false;
+  $('settings-btn').setAttribute('aria-expanded', 'false');
 }
 
 /* ---------- Office names, custom offices ---------- */
@@ -718,16 +712,14 @@ async function removeCustomOffice(id) {
 
 /* ---------- Data loading ---------- */
 
-async function loadOffices() {
-  state.status = 'loading';
-  renderAll();
+// Synchronous: the list is statically imported, so there is no loading state to show.
+function loadOffices() {
   try {
-    const data = await import('../data/offices.js');
-    const offices = (Array.isArray(data.OFFICES) ? data.OFFICES : []).filter(isValidOffice);
+    const offices = (Array.isArray(officeData.OFFICES) ? officeData.OFFICES : []).filter(isValidOffice);
     if (!offices.length) throw new Error('Office list is empty or invalid');
     state.baseOffices = offices;
     rebuildOffices();
-    state.checked = data.OFFICES_CHECKED || '';
+    state.checked = officeData.OFFICES_CHECKED || '';
     state.status = 'ready';
   } catch (err) {
     console.error('Could not load offices', err);
@@ -735,7 +727,17 @@ async function loadOffices() {
     state.status = 'error';
   }
   recomputeLocation();
-  renderAll();
+}
+
+/** Runs work after the first paint, so it never delays the panel. */
+function whenIdle(fn) {
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(fn);
+  else setTimeout(fn, 0);
+}
+
+/** Fades the panel in once the first real render is on screen. */
+function markReady() {
+  requestAnimationFrame(() => document.documentElement.classList.add('content-ready'));
 }
 
 /* ---------- Event wiring (no inline handlers) ---------- */
@@ -760,7 +762,7 @@ function bindEvents() {
 
   $('settings-btn').addEventListener('click', openSettings);
   $('settings-close').addEventListener('click', closeSettings);
-  $('scrim').addEventListener('click', closeSettings);
+  $('settings').addEventListener('close', onSettingsClosed);
   $('loc-btn').addEventListener('click', () => requestPreciseLocation());
   $('loc-off').addEventListener('click', () => turnOffPreciseLocation());
 
@@ -773,12 +775,6 @@ function bindEvents() {
   $('content').addEventListener('click', (event) => {
     const star = event.target.closest('[data-fav]');
     if (star) toggleFavorite(star.dataset.fav);
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (!state.settingsOpen) return;
-    if (event.key === 'Escape') closeSettings();
-    else trapFocus(event);
   });
 
   SYSTEM_DARK.addEventListener('change', () => {
@@ -820,8 +816,10 @@ async function init() {
   state.userTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   state.userOffset = offsetMinutes(state.userTz, new Date());
 
-  populateTzList();
-  await loadOffices();
+  loadOffices();
+  renderAll(); // One render with real data, so the first paint is already complete.
+  markReady();
+  whenIdle(populateTzList); // The time zone list is large, so build it after the panel is visible.
   startClock();
 }
 
@@ -832,5 +830,6 @@ async function init() {
     console.error('Office clock failed to start', err);
     state.status = 'error';
     renderAll();
+    markReady();
   }
 })();
