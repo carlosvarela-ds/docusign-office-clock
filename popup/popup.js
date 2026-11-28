@@ -83,6 +83,8 @@ async function writeStore(values) {
 
 /* ---------- Time and offset helpers (Intl handles DST; no hand-written offsets) ---------- */
 
+// Formatter cache. Keys are `${name}|${tz}`. Cleared and rebuilt when the
+// hour12 preference changes, so stale formatters don't accumulate.
 const formatters = new Map();
 
 function formatter(key, tz, options) {
@@ -95,10 +97,23 @@ function formatter(key, tz, options) {
   return f;
 }
 
+/** Drop all cached formatters. Call when hour12 changes so old entries don't leak. */
+function clearFormatterCache() {
+  formatters.clear();
+}
+
 function formatTime(tz, date, hour12) {
+  // Seconds are shown only in the hero; cards skip seconds entirely to save
+  // per-card Intl work (the minute updates drive the card rerender anyway).
   return hour12
-    ? formatter('time12', tz, { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true }).format(date)
-    : formatter('time24', tz, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(date);
+    ? formatter('time12', tz, { hour: 'numeric', minute: '2-digit', hour12: true }).format(date)
+    : formatter('time24', tz, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date);
+}
+
+function formatTimeSec(tz, date, hour12) {
+  return hour12
+    ? formatter('time12sec', tz, { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true }).format(date)
+    : formatter('time24sec', tz, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(date);
 }
 
 function formatDate(tz, date) {
@@ -512,22 +527,30 @@ async function toggleFavorite(id) {
 
 /* ---------- Live time updates ---------- */
 
-function updateRefs(refs, now) {
+function updateRefs(refs, now, withSeconds) {
   if (refs.el) {
     // Day is 06:00 to 17:59 in the office's own time zone.
     const hour = Number(formatter('hour', refs.tz, { hour: 'numeric', hourCycle: 'h23' }).format(now));
     refs.el.dataset.period = hour >= 6 && hour < 18 ? 'day' : 'night';
   }
   const off = offsetMinutes(refs.tz, now);
-  refs.time.textContent = formatTime(refs.tz, now, state.hour12);
+  refs.time.textContent = withSeconds
+    ? formatTimeSec(refs.tz, now, state.hour12)
+    : formatTime(refs.tz, now, state.hour12);
   refs.date.textContent = formatDate(refs.tz, now);
   refs.utc.textContent = formatUtc(off);
   refs.rel.textContent = formatRelative(off - state.userOffset);
 }
 
+/** Full update: hero with seconds, all grid cards without (called once per minute). */
 function updateAllCards(now) {
-  for (const refs of heroRefs) updateRefs(refs, now);
-  for (const refs of gridRefs) updateRefs(refs, now);
+  for (const refs of heroRefs) updateRefs(refs, now, true);
+  for (const refs of gridRefs) updateRefs(refs, now, false);
+}
+
+/** Lightweight: only the hero gets a seconds redraw (called every second). */
+function updateHeroOnly(now) {
+  for (const refs of heroRefs) updateRefs(refs, now, true);
 }
 
 function tick() {
@@ -541,8 +564,12 @@ function tick() {
       renderAll();
       return;
     }
+    // Update cards (without seconds) only on the minute tick.
+    updateAllCards(now);
+    return;
   }
-  updateAllCards(now);
+  // Between minutes, only redraw the hero (seconds hand).
+  updateHeroOnly(now);
 }
 
 function startClock() {
@@ -751,6 +778,7 @@ function bindEvents() {
       await setTheme(input.value);
     } else if (input.name === 'clock') {
       state.hour12 = input.value === '12';
+      clearFormatterCache(); // old time12/time24 entries are now stale
       tick();
       await writeStore({ hour12: state.hour12 });
     } else if (input.name === 'sort') {
@@ -787,7 +815,24 @@ function bindEvents() {
     if (btn) removeCustomOffice(btn.dataset.remove);
   });
 
+  // Stop the clock when the panel is hidden or frozen (saves CPU + allows GC).
+  // Resume immediately on pageshow so the display is fresh without a stale tick.
   window.addEventListener('pagehide', stopClock);
+  window.addEventListener('freeze', stopClock);
+  window.addEventListener('pageshow', () => {
+    // After a freeze/restore the clock may be many seconds stale — force a full
+    // minute re-stamp so the next tick unconditionally redraws all cards.
+    state.minuteStamp = -1;
+    startClock();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopClock();
+    } else {
+      state.minuteStamp = -1;
+      startClock();
+    }
+  });
 }
 
 /* ---------- Start ---------- */
